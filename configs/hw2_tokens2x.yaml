@@ -1,0 +1,17 @@
+# HW2 report question 3 -- "a 2x larger model or 2x more tokens?"
+# The scaling sweep (hw2_scaling) gives the model-size side at a fixed 16.4M tokens.
+# This run gives the token side: the same 4 x 256 model (d256_L4 = L4q) trained on
+# twice the tokens, 2000 steps x 16,384 = 32.8M. Nothing else is changed; same seeds.
+# Compare with d256_L4 in hw2_scaling (2x tokens) and with the gain per doubling of
+# parameters in the scaling table (2x model). Both cost about 2x the training FLOPs.
+#
+# Run from hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm:
+#   python -m nanolm.sweep --sweep ../../../../hw2/configs/hw2_tokens2x.yaml
+name: hw2_tokens2x
+base: ../../hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm/nanolm/configs/laptop/L4q_gpt_fineweb_quick.yaml
+seeds: [1337, 42]
+common:
+  train.max_time_sec: 0
+runs:
+  - name: d256_L4_2x_tokens
+    overrides: {model.dim: 256, model.n_layers: 4, model.n_heads: 4, train.max_steps: 2000}

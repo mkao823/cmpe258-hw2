@@ -1,0 +1,27 @@
+# HW2 Task 3 -- scaling: five model sizes at ONE fixed token budget on FineWeb (sp1024).
+# Every run is laptop/L4q_gpt_fineweb_quick.yaml (RMSNorm + RoPE + SwiGLU, Muon + WSD,
+# 1000 steps x 16,384 tokens = 16.4M training tokens) with only the model size changed.
+# Head size is 64 in every model (n_heads = dim / 64). 2 seeds.
+# train.max_time_sec is switched off so that a slow, large model cannot be cut short:
+# every run sees exactly the same number of tokens.
+# The d256_L4 run is L4q itself (tutorial reference: 1.879 bpb).
+#
+# Run from hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm:
+#   python -m nanolm.sweep   --sweep ../../../../hw2/configs/hw2_scaling.yaml
+#   python -m nanolm.analyze outputs/nanolm/sweeps/hw2_scaling --baseline d256_L4 --metric val_bpb
+name: hw2_scaling
+base: ../../hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm/nanolm/configs/laptop/L4q_gpt_fineweb_quick.yaml
+seeds: [1337, 42]
+common:
+  train.max_time_sec: 0
+runs:
+  - name: d128_L2
+    overrides: {model.dim: 128, model.n_layers: 2, model.n_heads: 2}
+  - name: d192_L4
+    overrides: {model.dim: 192, model.n_layers: 4, model.n_heads: 3}
+  - name: d256_L4
+    overrides: {model.dim: 256, model.n_layers: 4, model.n_heads: 4}
+  - name: d384_L6
+    overrides: {model.dim: 384, model.n_layers: 6, model.n_heads: 6}
+  - name: d512_L8
+    overrides: {model.dim: 512, model.n_layers: 8, model.n_heads: 8}

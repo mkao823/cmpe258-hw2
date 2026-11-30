@@ -1,0 +1,20 @@
+# HW2 Task 1, second part -- testing a fix for the tokenizer that overfits most.
+# In hw2_tokenizers the GPT-2 BPE run (50,257 tokens) reaches its best validation bpb at
+# step 250-500 and then gets worse for the remaining 1500 steps (54 passes over the text).
+# Fix tested here: early stopping. nanolm has no early-stopping switch, so the run is simply
+# made shorter: 400 steps instead of 2000 (about 11 passes), with the cosine schedule
+# reaching its end at step 400. Everything else is identical to the gpt2_bpe run, same seeds.
+# Validation is logged every 50 steps to show where the curve turns.
+#
+# Run from hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm:
+#   python -m nanolm.sweep --sweep ../../../../hw2/configs/hw2_tokenizer_fix.yaml
+name: hw2_tokenizer_fix
+base: ../../hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm/nanolm/configs/laptop/L3_tokenizer.yaml
+seeds: [1337, 42]
+common:
+  data.tokenizer: gpt2
+  train.batch_size: 8
+  train.grad_accum: 4
+runs:
+  - name: gpt2_bpe_400steps
+    overrides: {train.max_steps: 400, train.eval_every: 50}

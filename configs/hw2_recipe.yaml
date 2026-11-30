@@ -1,0 +1,50 @@
+# HW2 Task 2 -- the training recipe on FineWeb (sp1024), at laptop/L4q_gpt_fineweb_quick size:
+# 4 layers x 256, 1000 steps x 16,384 tokens = 16.4M training tokens, 2 seeds.
+#
+# One change at a time, each run adds to the one above it:
+#   gpt_textbook        LayerNorm, learned positions, biases, GELU; AdamW + cosine schedule
+#   plus_rmsnorm_rope   + RMSNorm and RoPE, no biases
+#   plus_wsd            + warmup-stable-decay schedule instead of cosine (still AdamW)
+#   plus_muon           + Muon optimizer for the weight matrices (WSD schedule)
+# Control:
+#   muon_cosine         Muon with the cosine schedule. Together with plus_wsd this gives the full
+#                       2 x 2 of optimizer (AdamW / Muon) x schedule (cosine / WSD), so the gain of
+#                       plus_muon over plus_rmsnorm_rope can be split into its two parts.
+#
+# Held fixed in every run: GELU MLP (the SwiGLU step of the tutorial is left out), warmup 200 steps,
+# min_lr_frac 0 (both schedules decay to zero), seq_len 512, 16,384 tokens per step.
+# The base is 03_gpt_fineweb.yaml (AdamW + cosine), not L4q itself, because L4q already switches on
+# Muon, WSD and a separate embedding learning rate.
+#
+# Run from hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm:
+#   python -m nanolm.sweep   --sweep ../../../../hw2/configs/hw2_recipe.yaml
+#   python -m nanolm.analyze outputs/nanolm/sweeps/hw2_recipe --baseline gpt_textbook --metric val_bpb
+name: hw2_recipe
+base: ../../hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm/nanolm/configs/03_gpt_fineweb.yaml
+seeds: [1337, 42]
+common:
+  model.dim: 256
+  model.n_layers: 4
+  model.n_heads: 4
+  model.mlp: gelu
+  train.max_steps: 1000
+  train.batch_size: 16
+  train.grad_accum: 2
+  train.eval_every: 100
+  train.min_lr_frac: 0.0
+  train.warmdown_frac: 0.3
+  eval.final_eval_tokens: 2097152
+  eval.batch_size: 8
+runs:
+  - name: gpt_textbook
+    overrides: {model.norm: layernorm, model.pos: learned, model.bias: true}
+  - name: plus_rmsnorm_rope
+    overrides: {model.norm: rmsnorm, model.pos: rope, model.bias: false}
+  - name: plus_wsd
+    overrides: {model.norm: rmsnorm, model.pos: rope, model.bias: false, train.schedule: wsd}
+  - name: plus_muon
+    overrides: {model.norm: rmsnorm, model.pos: rope, model.bias: false, train.schedule: wsd,
+                train.optimizer: muon, train.matrix_lr: 0.02, train.lr: 3e-3, train.embed_lr: 3e-3}
+  - name: muon_cosine
+    overrides: {model.norm: rmsnorm, model.pos: rope, model.bias: false, train.schedule: cosine,
+                train.optimizer: muon, train.matrix_lr: 0.02, train.lr: 3e-3, train.embed_lr: 3e-3}

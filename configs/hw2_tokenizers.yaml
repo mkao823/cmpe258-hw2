@@ -1,0 +1,29 @@
+# HW2 Task 1 -- tokenizer study: the same 4-layer Transformer and the same budget
+# (2000 steps x 8192 tokens) on Tiny Shakespeare, with eight tokenizers.
+# Same runs as the course's sweeps/laptop_tokenizers.yaml, but with 2 seeds instead of 1,
+# because the homework requires 2 seeds for any "A is better than B" claim.
+# Learned tokenizers (word, sp_train) are trained on the training split only.
+#
+# Run from hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm:
+#   python -m nanolm.sweep   --sweep ../../../../hw2/configs/hw2_tokenizers.yaml
+#   python -m nanolm.analyze outputs/nanolm/sweeps/hw2_tokenizers --baseline char --metric val_bpb
+name: hw2_tokenizers
+base: ../../hw1/DeepDataMiningLearning/DeepDataMiningLearning/llm/nanolm/configs/laptop/L3_tokenizer.yaml
+seeds: [1337, 42]
+runs:
+  - name: char
+    overrides: {data.tokenizer: char}
+  - name: byte
+    overrides: {data.tokenizer: byte}
+  - name: word_2048
+    overrides: {data.tokenizer: "word:2048"}
+  - name: word_8192
+    overrides: {data.tokenizer: "word:8192"}
+  - name: sp_bpe_512
+    overrides: {data.tokenizer: "sp_train:bpe:512"}
+  - name: sp_bpe_2048
+    overrides: {data.tokenizer: "sp_train:bpe:2048"}
+  - name: sp_unigram_2048
+    overrides: {data.tokenizer: "sp_train:unigram:2048"}
+  - name: gpt2_bpe
+    overrides: {data.tokenizer: gpt2, train.batch_size: 8, train.grad_accum: 4}

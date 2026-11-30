@@ -1,0 +1,12 @@
+# report drafts stay local (submitted separately as PDF)
+report.md
+report.docx
+report.pdf
+~$*
+
+# no checkpoints, datasets or caches
+*.pt
+*.bin
+data/
+__pycache__/
+.DS_Store
